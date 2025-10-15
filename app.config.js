@@ -4,7 +4,7 @@ module.exports = {
   expo: {
     name: "IMOdex",
     slug: "IMOdex",
-    version: "1.0.0",
+    version: "1.0.1",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "imodex",
@@ -51,6 +51,7 @@ module.exports = {
           },
         },
       ],
+      "./plugins/withGoogleMapsApiKey",
     ],
     experiments: {
       typedRoutes: true,
