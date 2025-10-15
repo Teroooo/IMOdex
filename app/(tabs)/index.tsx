@@ -1,98 +1,298 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { FloatingActionButton } from '@/components/FloatingActionButton';
+import { HamburgerMenu } from '@/components/HamburgerMenu';
+import { PropertyCard } from '@/components/PropertyCard';
+import { PropertyForm } from '@/components/PropertyForm';
+import { ViewSwitcher } from '@/components/ViewSwitcher';
+import { PropertyService } from '@/services/PropertyService';
+import { Property } from '@/types/Property';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import { router } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  RefreshControl,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function PropertiesScreen() {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [currentView, setCurrentView] = useState<'list' | 'map'>('list');
+  const [isFormVisible, setIsFormVisible] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-export default function HomeScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      loadProperties();
+    }, [])
+  );
+
+  const loadProperties = async () => {
+    try {
+      const loadedProperties = await PropertyService.getProperties();
+      setProperties(loadedProperties);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load properties');
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadProperties();
+    setRefreshing(false);
+  };
+
+  const handleAddProperty = async (formData: any, propertyId?: string) => {
+    try {
+      if (propertyId || selectedProperty) {
+        // Convert form data to property updates for the new structure
+        const updates: Partial<Property> = {
+          name: formData.name,
+          title: formData.name, // Alias
+          type: formData.type,
+          size: formData.size ? parseFloat(formData.size) : undefined,
+          location: formData.location,
+          address: formData.location, // Alias
+          pinLocation: formData.pinLocation,
+          coordinates: formData.pinLocation, // Alias
+          description: formData.description,
+          notes: formData.description, // Alias
+          isRented: formData.isRented,
+          rented: formData.isRented, // Alias
+          rentPrice: formData.rentPrice ? parseFloat(formData.rentPrice) : undefined,
+          rentPeriod: formData.rentPeriod,
+          renterName: formData.renterName,
+          contractStartDate: formData.contractStartDate,
+          contractEndDate: formData.contractEndDate,
+          purchasePrice: formData.purchasePrice ? parseFloat(formData.purchasePrice) : undefined,
+          price: formData.purchasePrice ? parseFloat(formData.purchasePrice) : undefined, // Alias
+          currentEstimatedValue: formData.currentEstimatedValue ? parseFloat(formData.currentEstimatedValue) : undefined,
+          propertyId: formData.propertyId,
+          articleType: formData.articleType,
+          ownershipPercentage: formData.ownershipPercentage ? parseFloat(formData.ownershipPercentage) : undefined,
+          condition: formData.condition,
+          usage: formData.usage,
+          tags: formData.tags,
+        };
+        
+        const idToUse = propertyId || selectedProperty?.id!;
+        await PropertyService.updateProperty(idToUse, updates);
+        Alert.alert('Success', 'Property updated successfully!');
+      } else {
+        await PropertyService.saveProperty(formData);
+        Alert.alert('Success', 'Property added successfully!');
+      }
+      
+      setIsFormVisible(false);
+      setSelectedProperty(null);
+      await loadProperties();
+    } catch (error) {
+      Alert.alert('Error', 'Failed to save property');
+    }
+  };
+
+  const handlePropertyPress = (property: Property) => {
+    router.push({
+      pathname: '/property/[id]',
+      params: { id: property.id }
+    });
+  };
+
+  const handleDeleteProperty = async (propertyId: string) => {
+    Alert.alert(
+      'Delete Property',
+      'Are you sure you want to delete this property?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await PropertyService.deleteProperty(propertyId);
+              await loadProperties();
+              Alert.alert('Success', 'Property deleted successfully!');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to delete property');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const renderEmptyState = () => (
+    <View style={styles.emptyState}>
+      <View style={styles.emptyIconContainer}>
+        <Ionicons name="home-outline" size={48} color="#CCCCCC" />
+      </View>
+      <Text style={styles.emptyStateTitle}>No Properties Yet</Text>
+      <Text style={styles.emptyStateSubtitle}>
+        Tap the + button to add your first property
+      </Text>
+    </View>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+
+      {/* ViewSwitcher & Hamburguer Overlay */}
+      <View style={styles.topOverlay}>
+        <ViewSwitcher 
+          activeView={currentView} 
+          onViewChange={setCurrentView}
+          onMapPress={() => router.push('/(tabs)/map')}
+          compact={true}
+        />
+        <TouchableOpacity
+          style={styles.hamburgerButton}
+          onPress={() => setIsMenuVisible(true)}
+        >
+          <Ionicons name="menu" size={24} color="#000000" />
+        </TouchableOpacity>
+      </View>
+
+      {currentView === 'list' && (
+        <FlatList
+          data={properties}
+          renderItem={({ item }) => (
+            <PropertyCard 
+              property={item} 
+              onPress={() => handlePropertyPress(item)}
+            />
+          )}
+          keyExtractor={(item) => item.id}
+          style={styles.list}
+          contentContainerStyle={properties.length === 0 ? styles.emptyContainer : styles.listContainer}
+          ListEmptyComponent={renderEmptyState}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          }
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+
+      {currentView === 'map' && (
+        <View style={styles.mapPlaceholder}>
+          <View style={styles.emptyIconContainer}>
+            <Ionicons name="map-outline" size={48} color="#CCCCCC" />
+          </View>
+          <Text style={styles.mapPlaceholderText}>Map View</Text>
+          <Text style={styles.mapPlaceholderSubtext}>
+            Switch to the Map tab to see properties on the map
+          </Text>
+        </View>
+      )}
+
+      <FloatingActionButton onPress={() => {
+        setSelectedProperty(null);
+        setIsFormVisible(true);
+      }} />
+
+      <PropertyForm
+        visible={isFormVisible}
+        onClose={() => {
+          setIsFormVisible(false);
+          setSelectedProperty(null);
+        }}
+        onSubmit={handleAddProperty}
+        initialData={selectedProperty || undefined}
+      />
+
+      <HamburgerMenu
+        visible={isMenuVisible}
+        onClose={() => setIsMenuVisible(false)}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  stepContainer: {
-    gap: 8,
+  list: {
+    flex: 1,
+  },
+  listContainer: {
+    paddingBottom: 100,
+  },
+  emptyContainer: {
+    flex: 1,
+    paddingBottom: 100,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyIconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+    backgroundColor: '#F8F8F8',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  emptyStateTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#666666',
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
+  emptyStateSubtitle: {
+    fontSize: 16,
+    color: '#999999',
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  mapPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  mapPlaceholderText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#666666',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  mapPlaceholderSubtext: {
+    fontSize: 16,
+    color: '#999999',
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  topOverlay: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    position: 'relative',
+  },
+  hamburgerButton: {
     position: 'absolute',
+    right: 16,
+    top: 24, // Alinhado com o ViewSwitcher
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#F8F8F8',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
 });

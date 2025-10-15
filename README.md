@@ -48,3 +48,18 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+# Projeto Expo Go
+
+Este projeto foi inicializado com Expo Go usando React Native.
+
+## Como rodar
+
+- Para Android: `npm run android`
+- Para iOS: `npm run ios` (apenas MacOS)
+- Para Web: `npm run web`
+
+## Requisitos
+- Node.js
+- npm
+- Expo Go app (para testar no dispositivo)

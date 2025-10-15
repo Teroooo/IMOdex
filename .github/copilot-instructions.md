@@ -1,0 +1,5 @@
+- [x] Projeto Expo Go inicializado com sucesso usando o comando `npx create-expo-app .`.
+- [ ] Personalizar o projeto conforme requisitos do usuário.
+- [ ] Instalar extensões necessárias (nenhuma identificada).
+- [ ] Compilar e rodar o projeto para garantir funcionamento.
+- [ ] Garantir que README.md está atualizado.
